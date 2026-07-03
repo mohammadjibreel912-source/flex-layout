@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>محاكي Flexbox الذكي</title>
+  <style>
+    :root {
+      --primary: #2c3e50;
+      --accent: #e67e22;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: #f8f9fa;
+      margin: 0;
+      padding: 20px;
+      color: #333;
+    }
+    h1 { text-align: center; color: var(--primary); margin-bottom: 5px; }
+    .subtitle { text-align: center; color: #666; margin-bottom: 30px; }
+
+    /* ==========================================================================
+       منطقة المعاينة (الحاوية الكبيرة)
+       ========================================================================== */
+    .preview-zone {
+      background: #fff;
+      border: 3px dashed var(--accent);
+      border-radius: 12px;
+      padding: 20px;
+      min-height: 250px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+      transition: all 0.3s ease;
+      
+      /* الفليكس الأساسي الذي نتحكم به عبر الجافاسكريبت */
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      align-items: stretch;
+    }
+
+    /* الصناديق الملغومة (الأبناء) */
+    .box {
+      width: 90px;
+      height: 90px;
+      color: white;
+      font-weight: bold;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+      transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    
+    /* ألوان قوس قزح */
+    .b-red    { background: #e74c3c; }
+    .b-orange { background: #e67e22; }
+    .b-yellow { background: #f1c40f; color: #333; }
+    .b-green  { background: #2ecc71; }
+    .b-blue   { background: #3498db; }
+
+    /* تعديل خاصية عنصر محدد (المستقل) */
+    .special-target {
+      border: 3px solid #000;
+    }
+
+    /* ==========================================================================
+       لوحة التحكم بالأزرار
+       ========================================================================== */
+    .control-panel {
+      margin-top: 30px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    .control-group {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    .control-group h3 {
+      margin-top: 0;
+      color: var(--primary);
+      border-bottom: 2px solid #f0f2f5;
+      padding-bottom: 8px;
+      font-size: 1rem;
+    }
+    .btn-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button {
+      background: #f0f2f5;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: monospace;
+      font-size: 0.85rem;
+      transition: background 0.2s;
+    }
+    button:hover { background: #e4e6eb; }
+    button.active {
+      background: var(--primary);
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+  <p class="subtitle">اضغط على الأزرار بالأسفل لتشاهد كيف تترجم الخصائص حركياً على الصناديق</p>
+
+  <!-- حاوية الفليكس المرنة -->
+  <div class="preview-zone" id="flexContainer">
+    <div class="box b-red">أحمر</div>
+    <div class="box b-orange">برتقالي</div>
+    <div class="box b-yellow">أصفر</div>
+    <div class="box b-green special-target" id="specialBox">أخضر *</div>
+    <div class="box b-blue">أزرق</div>
+  </div>
+
+  <!-- لوحة التحكم السفلى -->
+  <div class="control-panel">
+    
+    <!-- 1. اتجاه المحور -->
+    <div class="control-group">
+      <h3>flex-direction (اتجاه الأب)</h3>
+      <div class="btn-grid">
+        <button class="active" onclick="changeProp('flexDirection', 'row', this)">row</button>
+        <button onclick="changeProp('flexDirection', 'column', this)">column</button>
+      </div>
+    </div>
+
+    <!-- 2. التفاف العناصر -->
+    <div class="control-group">
+      <h3>flex-wrap (التفاف الأب)</h3>
+      <div class="btn-grid">
+        <button class="active" onclick="changeProp('flexWrap', 'nowrap', this)">nowrap</button>
+        <button onclick="changeProp('flexWrap', 'wrap', this)">wrap</button>
+      </div>
+    </div>
+
+    <!-- 3. التوزيع الأفقي -->
+    <div class="control-group">
+      <h3>justify-content (المحور الرئيسي)</h3>
+      <div class="btn-grid">
+        <button class="active" onclick="changeProp('justifyContent', 'flex-start', this)">flex-start</button>
+        <button onclick="changeProp('justifyContent', 'flex-end', this)">flex-end</button>
+        <button onclick="changeProp('justifyContent', 'center', this)">center</button>
+        <button onclick="changeProp('justifyContent', 'space-between', this)">space-between</button>
+        <button onclick="changeProp('justifyContent', 'space-evenly', this)">space-evenly</button>
+      </div>
+    </div>
+
+    <!-- 4. المحاذاة العمودية -->
+    <div class="control-group">
+      <h3>align-items (المحور المتقاطع)</h3>
+      <div class="btn-grid">
+        <button class="active" onclick="changeProp('alignItems', 'stretch', this)">stretch</button>
+        <button onclick="changeProp('alignItems', 'flex-start', this)">flex-start</button>
+        <button onclick="changeProp('alignItems', 'flex-end', this)">flex-end</button>
+        <button onclick="changeProp('alignItems', 'center', this)">center</button>
+      </div>
+    </div>
+
+    <!-- 5. خاصية الابن المنفرد -->
+    <div class="control-group">
+      <h3>خصائص على الصندوق الأخضر فقط (*)</h3>
+      <div class="btn-grid">
+        <button onclick="changeChildProp('order', '5', this)">order: 5 (ينتقل للأخير)</button>
+        <button onclick="changeChildProp('alignSelf', 'flex-end', this)">align-self: flex-end</button>
+        <button class="active" onclick="resetChild(this)">إعادة تعيين الأخضر</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- سكربت بسيط جداً لتحديث الـ CSS مباشرة عند الضغط -->
+  <script>
+    const container = document.getElementById('flexContainer');
+    const specialBox = document.getElementById('specialBox');
+
+    function changeProp(property, value, btn) {
+      container.style[property] = value;
+      clearActiveInGroup(btn);
+      btn.classList.add('active');
+    }
+
+    function changeChildProp(property, value, btn) {
+      specialBox.style[property] = value;
+      btn.classList.add('active');
+    }
+
+    function resetChild(btn) {
+      specialBox.style.order = '0';
+      specialBox.style.alignSelf = 'auto';
+      clearActiveInGroup(btn);
+      btn.classList.add('active');
+    }
+
+    function clearActiveInGroup(button) {
+      const siblings = button.parentElement.querySelectorAll('button');
+      siblings.forEach(sib => sib.classList.remove('active'));
+    }
+  </script>
+</body>
+</html>
